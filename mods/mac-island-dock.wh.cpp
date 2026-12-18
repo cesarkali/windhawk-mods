@@ -82252,11 +82252,15 @@ constexpr double kLyricsMinSeconds = 45;
 constexpr double kLyricsMaxSeconds = 20 * 60;
 
 // Only the letters and digits, in lowercase: names compared as they're read
-// ("AC/DC" and "ac dc" alike; any script, see IsCharAlphaNumeric).
+// ("AC/DC" and "ac dc" alike). IsCharAlphaNumericW can exclude
+// Japanese kana, leaving a valid title or artist completely empty.
 std::wstring LyricsFolded(std::wstring_view text) {
     std::wstring folded;
     for (WCHAR c : text) {
-        if (IsCharAlphaNumeric(c)) {
+        WORD type = 0;
+        if (GetStringTypeW(CT_CTYPE1, &c, 1, &type)
+                ? (type & (C1_ALPHA | C1_DIGIT)) != 0
+                : IsCharAlphaNumericW(c) != FALSE) {
             folded += c;
         }
     }
