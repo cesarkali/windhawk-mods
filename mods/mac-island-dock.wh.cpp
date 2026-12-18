@@ -157298,12 +157298,19 @@ void Island::HoverCloseTick() {
         EndHoverPanel(true);
         return;
     }
-    POINT cursor;
-    GetCursorPos(&cursor);
-    RECT panel{};
-    GetWindowRect(m_hoverPanel->Window(), &panel);
+    POINT cursor{};
+    if (!GetCursorPos(&cursor)) {
+        return;
+    }
+    // Panel::Render allocates a window wide enough for both the pill and
+    // the card, plus spring overshoot. Its transparent margins are desktop.
+    // Use the layered window's real input surface, including child controls.
+    const HWND hit = WindowFromPoint(cursor);
+    const HWND root = hit ? GetAncestor(hit, GA_ROOT) : nullptr;
+    const HWND panel = m_hoverPanel->Window();
     const RECT pill = PillOnScreen();
-    if (PtInRect(&panel, cursor) || PtInRect(&pill, cursor)) {
+    if ((panel && root == panel) ||
+        (root == m_hwnd && PtInRect(&pill, cursor))) {
         m_hoverAwaySince = 0;
         return;
     }
